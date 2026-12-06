@@ -102,8 +102,24 @@ def flame(draw, cx, cy, scale, color):
     draw.polygon([(px(a), px(b)) for a, b in pts], fill=color)
 
 
+def draw_tanker(draw, cx, cy, w, burning):
+    """One small tanker silhouette centred at (cx, cy); cy is the deck line."""
+    hull = [(cx - w / 2, cy), (cx + w / 2, cy),
+            (cx + w * 0.38, cy + 16), (cx - w * 0.38, cy + 16)]
+    draw.polygon([(px(a), px(b)) for a, b in hull], fill=INK)
+    draw.rectangle(box(cx - w / 2 + 3, cy - 7, cx + w / 2 - 3, cy), fill=INK)
+    draw.rectangle(box(cx + w * 0.22, cy - 20, cx + w * 0.42, cy - 7), fill=INK)
+    draw.rectangle(box(cx - w * 0.28, cy - 13, cx + w * 0.08, cy - 7), fill=INK)
+    if burning:
+        flame(draw, cx - 13, cy - 24, 0.45, ORANGE)
+        flame(draw, cx + 3, cy - 28, 0.55, RED)
+        flame(draw, cx + 3, cy - 22, 0.32, AMBER)
+        draw.ellipse(box(cx + 8, cy - 58, cx + 26, cy - 46), fill=GRAY)
+        draw.ellipse(box(cx + 18, cy - 66, cx + 38, cy - 52), fill=GRAY)
+
+
 def draw_lead_map(draw, x0, y0, x1, y1):
-    """Stylised Strait of Hormuz: two shores, a channel, a burning tanker."""
+    """Stylised Strait of Hormuz: two shores, a channel, five tankers."""
     draw.rounded_rectangle(box(x0, y0, x1, y1), radius=px(14), fill=SEA)
     # Iran shore (top strip) and Oman shore (bottom strip); sea between them.
     iran = [(x0, y0), (x1, y0), (x1, y0 + 64), (x0 + 130, y0 + 138), (x0, y0 + 104)]
@@ -112,20 +128,15 @@ def draw_lead_map(draw, x0, y0, x1, y1):
     draw.polygon([(px(a), px(b)) for a, b in oman], fill=SAND)
     draw.text((px(x0 + 22), px(y0 + 16)), "IRAN", font=sans_bold(30), fill=INK)
     draw.text((px(x1 - 118), px(y1 - 84)), "OMAN", font=sans_bold(30), fill=INK)
-    # Tanker in the channel.
-    cx, cy = x0 + 186, y0 + 182
-    hull = [(cx - 118, cy + 26), (cx + 118, cy + 26), (cx + 92, cy + 58), (cx - 92, cy + 58)]
-    draw.polygon([(px(a), px(b)) for a, b in hull], fill=INK)
-    draw.rectangle(box(cx - 112, cy + 6, cx + 112, cy + 28), fill=INK)
-    draw.rectangle(box(cx + 66, cy - 26, cx + 104, cy + 8), fill=INK)
-    draw.rectangle(box(cx - 60, cy - 10, cx + 40, cy + 8), fill=INK)
-    flame(draw, cx - 46, cy - 34, 1.15, RED)
-    flame(draw, cx + 4, cy - 44, 1.35, ORANGE)
-    flame(draw, cx + 48, cy - 30, 0.95, AMBER)
-    flame(draw, cx + 4, cy - 30, 0.7, AMBER)
-    # Waves on the sea below the hull.
+    # Five tankers in the channel, three of them burning, matching the
+    # five-tanker claim in the headline. Staggered along the channel curve.
+    tankers = [(668, 398, True), (734, 378, False), (800, 402, True),
+               (866, 380, True), (932, 400, False)]
+    for cx, cy, burning in tankers:
+        draw_tanker(draw, cx, cy, 58, burning)
+    # Waves on the sea below the hulls.
     for i, wx in enumerate(range(int(x0 + 26), int(x1 - 46), 62)):
-        wy = cy + 74 + (12 if i % 2 else 0)
+        wy = y0 + 268 + (12 if i % 2 else 0)
         draw.arc(box(wx, wy, wx + 44, wy + 22), start=200, end=340, fill=WHITE, width=px(5))
     # Count badge.
     bx, by, r = x1 - 52, y0 + 52, 40
@@ -167,6 +178,13 @@ def icon_scales(draw, x, y, size):
         draw.line([px(cx), px(y + 28), px(pan_x), px(y + 58)], fill=WHITE, width=px(4))
         draw.pieslice(box(pan_x - 20, y + 50, pan_x + 20, y + 78), start=0, end=180, fill=AMBER)
     draw.rectangle(box(cx - 24, y + 88, cx + 24, y + 96), fill=WHITE)
+    # Target badge at the lower right: this panel is a firing-squad
+    # execution, not a generic court story. Plain concentric rings.
+    tx, ty = x + 86, y + 78
+    draw.ellipse(box(tx - 16, ty - 16, tx + 16, ty + 16), fill=WHITE)
+    draw.ellipse(box(tx - 11, ty - 11, tx + 11, ty + 11), fill=RED)
+    draw.ellipse(box(tx - 7, ty - 7, tx + 7, ty + 7), fill=WHITE)
+    draw.ellipse(box(tx - 3, ty - 3, tx + 3, ty + 3), fill=RED)
 
 
 def icon_nuclear(draw, x, y, size):
@@ -196,14 +214,14 @@ def icon_ballot(draw, x, y, size):
 
 
 PANELS = [
-    ("ASIA · CHINA", RED, "TUNNEL FIRE KILLS 26",
-     "Truck blaze trapped vehicles in a Fujian tunnel.", icon_tunnel),
-    ("AMERICAS · USA", TEAL, "FIRST SINCE 1961",
-     "Firing squad executed Fort Hood shooter Nidal Hasan.", icon_scales),
+    ("ASIA · CHINA", RED, "TUNNEL FIRE TOLL HITS 26",
+     "Truck blaze trapped vehicles in Fujian tunnel.", icon_tunnel, True),
+    ("AMERICAS · USA", TEAL, "FIRST EXECUTION SINCE 1961",
+     "Firing squad executed Fort Hood shooter Hasan.", icon_scales, False),
     ("EUROPE · UKRAINE", (24, 52, 92), "TRUCE AT NUCLEAR PLANT",
-     "Power back at Zaporizhzhia under an IAEA truce.", icon_nuclear),
+     "Zaporizhzhia power back under IAEA truce.", icon_nuclear, True),
     ("AFRICA · GAMBIA", (122, 32, 48), "GAMBIA COUNTS VOTES",
-     "Barrow seeks a third term. Results due Sunday night.", icon_ballot),
+     "Barrow seeks third term. Results Sunday night.", icon_ballot, False),
 ]
 
 
@@ -220,15 +238,19 @@ def main():
     lx, lw = 36, 552
     draw.rounded_rectangle(box(lx, 170, lx + 322, 202), radius=px(8), fill=RED)
     draw.text((px(lx + 16), px(176)), "MIDDLE EAST · ENERGY", font=sans_bold(20), fill=WHITE)
-    hy = 208
+    # Attribution kicker: the five-tanker claim is Iran's, not verified
+    # fact, so it sits in the headline block, not only in the deck.
+    draw.text((px(lx), px(210)), "IRAN SAYS", font=sans_bold(30), fill=RED)
+    hy = 248
     for line, color in (("FIVE TANKERS", INK), ("BURN AT", INK), ("HORMUZ", RED)):
-        draw.text((px(lx), px(hy)), line, font=sans_bold(68), fill=color)
-        hy += 70
+        draw.text((px(lx), px(hy)), line, font=sans_bold(62), fill=color)
+        hy += 64
     sub1 = ("Iran says five oil tankers exploded in the strait. "
             "UK monitors reported ships hit near Fujairah.")
-    y = draw_lines(draw, lx, hy + 2, wrap(draw, sub1, sans(24), lw), sans(24), INK, 30)
-    sub2 = "UN chief: Hormuz could reopen if the US accepts civilian enrichment."
-    draw_lines(draw, lx, y + 6, wrap(draw, sub2, sans_bold(23), lw), sans_bold(23), TEAL_DARK, 29)
+    y = draw_lines(draw, lx, hy + 2, wrap(draw, sub1, sans(23), lw), sans(23), INK, 29)
+    sub2 = ("UN chief: deal if Iran reopens Hormuz and the US accepts "
+            "inspected civilian enrichment.")
+    draw_lines(draw, lx, y + 8, wrap(draw, sub2, sans_bold(21), lw), sans_bold(21), TEAL_DARK, 27)
 
     # Lead visual, right column.
     draw_lead_map(draw, 616, 170, 988, 574)
@@ -239,14 +261,23 @@ def main():
 
     # Four supporting panels in a 2x2 grid.
     origins = [(36, 600), (530, 600), (36, 794), (530, 794)]
-    for (tag, tag_color, headline, sub, icon), (ox, oy) in zip(PANELS, origins):
+    for (tag, tag_color, headline, sub, icon, overnight), (ox, oy) in zip(PANELS, origins):
         icon(draw, ox + 2, oy + 30, 108)
         tx = ox + 124
         tw = 458 - 124
         draw.text((px(tx), px(oy + 4)), tag, font=sans_bold(20), fill=tag_color)
-        y = draw_lines(draw, tx, oy + 30, wrap(draw, headline, sans_bold(36), tw),
-                       sans_bold(36), INK, 40)
-        draw_lines(draw, tx, y + 4, wrap(draw, sub, sans(23), tw), sans(23), (45, 45, 45), 28)
+        if overnight:
+            # Saturday events carried into the Sunday edition: say so.
+            tag_w = draw.textlength(tag, font=sans_bold(20)) / S
+            pill_x = tx + tag_w + 10
+            pill_w = draw.textlength("OVERNIGHT", font=sans_bold(14)) / S + 16
+            draw.rounded_rectangle(box(pill_x, oy + 3, pill_x + pill_w, oy + 25),
+                                   radius=px(6), fill=INK)
+            draw.text((px(pill_x + 8), px(oy + 6)), "OVERNIGHT",
+                      font=sans_bold(14), fill=WHITE)
+        y = draw_lines(draw, tx, oy + 30, wrap(draw, headline, sans_bold(33), tw),
+                       sans_bold(33), INK, 38)
+        draw_lines(draw, tx, y + 4, wrap(draw, sub, sans(26), tw), sans(26), (45, 45, 45), 31)
 
     # Footer.
     draw.rectangle(box(36, 984, 988, 988), fill=RED)
